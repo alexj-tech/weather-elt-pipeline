@@ -1,0 +1,56 @@
+name: Daily load
+
+# Runs the real pipeline every morning against the live Open-Meteo API,
+# then commits the updated history CSVs back to the repo.
+on:
+  schedule:
+    - cron: "17 6 * * *"       # 06:17 UTC every day
+  workflow_dispatch:            # "Run workflow" button for manual runs
+
+permissions:
+  contents: write               # needed to commit the history files
+
+concurrency:
+  group: daily-load             # never run two loads at the same time
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # The forecast endpoint has yesterday's data straight away
+      # (the archive endpoint is a few days behind). Loading the last
+      # 3 days each time means a missed run is filled in automatically,
+      # and the MERGE keeps it free of duplicates.
+      - name: Run pipeline for the last 3 days
+        env:
+          WEATHER_API_URL: https://api.open-meteo.com/v1/forecast
+        run: PYTHONPATH=src python -m weather_pipeline.pipeline --days-back 3 --history-dir history
+
+      - name: Write run summary
+        run: |
+          echo "### Daily load" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 1 history/load_audit.csv >> "$GITHUB_STEP_SUMMARY"
+          echo "Total rows in history: $(($(wc -l < history/daily_weather.csv) - 1))" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit updated history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Daily load: $(date -u +%Y-%m-%d)"
+            git push
+          fi
