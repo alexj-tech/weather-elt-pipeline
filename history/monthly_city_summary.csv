@@ -1,0 +1,5 @@
+city,month,days_recorded,avg_temp_max_c,avg_temp_min_c,total_rain_mm,rainy_days,max_wind_kmh
+cork,2026-11-01,3,10.2,4.3,14.9,1,20.9
+dublin,2026-11-01,3,9.5,6.0,9.6,3,20.5
+galway,2026-11-01,3,8.6,3.1,10.5,1,31.0
+limerick,2026-11-01,3,8.5,2.9,14.0,1,22.3

@@ -1,0 +1,2 @@
+run_id,run_started_at,rows_staged,rows_inserted,rows_updated,status
+2026-11-28-c95bb091,2026-11-28 20:37:47.880794+00,12,12,0,success
